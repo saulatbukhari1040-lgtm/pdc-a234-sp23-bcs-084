@@ -2,28 +2,39 @@
 #include <chrono>
 
 __global__ void band_blur(const unsigned char* input, unsigned char* output,
-                          int width, int height, int output_y0, int source_y0,
-                          int output_rows) {
-    const int x = blockIdx.x * blockDim.x + threadIdx.x;
-    const int local_y = blockIdx.y * blockDim.y + threadIdx.y;
-    if (x >= width || local_y >= output_rows) return;
-    const int y = output_y0 + local_y;
-    int sum = 0;
-    for (int dy = -2; dy <= 2; ++dy) {
-        const int source_y = max(0, min(height - 1, y + dy));
-        const int local_source_y = source_y - source_y0;
-        for (int dx = -2; dx <= 2; ++dx) {
-            const int source_x = max(0, min(width - 1, x + dx));
-            sum += input[local_source_y * width + source_x];
-        }
+                          int width, int source_rows, int output_y0,
+                          int source_y0, int output_rows) {
+    // A 32x16 output tile plus a two-pixel halo on each side is 36x20.
+    __shared__ unsigned char tile[20][36];
+    const int linear_thread = threadIdx.y * blockDim.x + threadIdx.x;
+    for (int index = linear_thread; index < 20 * 36;
+         index += blockDim.x * blockDim.y) {
+        const int tile_x = index % 36;
+        const int tile_y = index / 36;
+        const int global_x = max(0, min(width - 1, blockIdx.x * 32 + tile_x - 2));
+        const int global_y = max(
+            0, min(width - 1, output_y0 + blockIdx.y * 16 + tile_y - 2));
+        const int local_source_y = max(
+            0, min(source_rows - 1, global_y - source_y0));
+        tile[tile_y][tile_x] = input[local_source_y * width + global_x];
     }
+    __syncthreads();
+
+    const int x = blockIdx.x * 32 + threadIdx.x;
+    const int local_y = blockIdx.y * 16 + threadIdx.y;
+    if (x >= width || local_y >= output_rows) return;
+    int sum = 0;
+    for (int dy = 0; dy < 5; ++dy)
+        for (int dx = 0; dx < 5; ++dx)
+            sum += tile[threadIdx.y + dy][threadIdx.x + dx];
     output[local_y * width + x] = static_cast<unsigned char>(sum / 25);
 }
 
 int main(int argc, char** argv) {
     try {
-        if (argc < 3) throw std::runtime_error("usage: async input.raw output.raw [width]");
+        if (argc < 3) throw std::runtime_error("usage: async input.raw output.raw [width] [roll]");
         const int width = argc > 3 ? std::stoi(argv[3]) : 4096;
+        const std::string roll = argc > 4 ? argv[4] : "SP23-BCS-084";
         const size_t image_bytes = static_cast<size_t>(width) * width;
         auto source = read_raw(argv[1], width);
         unsigned char *pinned_input = nullptr, *pinned_output = nullptr;
@@ -61,9 +72,9 @@ int main(int argc, char** argv) {
             cuda_check(cudaMemcpyAsync(device_input[band], pinned_input + input_offset,
                                        input_bytes, cudaMemcpyHostToDevice, streams[band]));
             cuda_check(cudaEventRecord(kernel_start[band], streams[band]));
-            dim3 block(16, 16), grid((width + 15) / 16, (output_rows[band] + 15) / 16);
+            dim3 block(32, 16), grid((width + 31) / 32, (output_rows[band] + 15) / 16);
             band_blur<<<grid, block, 0, streams[band]>>>(
-                device_input[band], device_output[band], width, width,
+                device_input[band], device_output[band], width, source_rows[band],
                 output_y0[band], source_y0[band], output_rows[band]);
             cuda_check(cudaGetLastError());
             cuda_check(cudaEventRecord(kernel_end[band], streams[band]));
@@ -84,7 +95,7 @@ int main(int argc, char** argv) {
             std::chrono::duration<double, std::milli>(wall_end - wall_start).count();
         std::vector<unsigned char> result(pinned_output, pinned_output + image_bytes);
         write_raw(argv[2], result);
-        write_metrics("async", width, kernel_ms, async_ms);
+        write_metrics("async", width, kernel_ms, async_ms, roll);
         for (int band = 0; band < 4; ++band) {
             if (device_input[band]) cudaFree(device_input[band]);
             if (device_output[band]) cudaFree(device_output[band]);

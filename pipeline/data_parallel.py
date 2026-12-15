@@ -51,10 +51,7 @@ def write_summary(path, workers, elapsed, stats):
         "num_workers": workers,
         "elapsed_seconds": elapsed,
         "total_lines": total,
-        "valid_lines": stats["valid"],
-        "status_counts": dict(stats["statuses"]),
-        "top_ip": stats["ips"].most_common(1)[0][0] if stats["ips"] else None,
-        "top_ip_requests": stats["ips"].most_common(1)[0][1] if stats["ips"] else 0,
+        **public_stats(stats),
     }
     Path("summary_data_parallel.json").write_text(
         json.dumps(summary, indent=2), encoding="utf-8"

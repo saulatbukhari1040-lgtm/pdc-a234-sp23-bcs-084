@@ -1,0 +1,9 @@
+{
+  "roll": "SP23-BCS-084",
+  "version": "async",
+  "image_size": "4096x4096",
+  "gpu": null,
+  "kernel_ms": null,
+  "speedup_vs_naive": null,
+  "async_ms": null
+}

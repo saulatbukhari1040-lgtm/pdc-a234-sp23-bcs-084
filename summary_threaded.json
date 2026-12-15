@@ -2,7 +2,7 @@
   "roll": "SP23-BCS-084",
   "mode": "threaded",
   "num_workers": 8,
-  "elapsed_seconds": 1.6391583000076935,
+  "elapsed_seconds": 1.7548071999335662,
   "total_lines": 500000,
   "status_counts": {
     "2xx": 409325,
@@ -10,7 +10,6 @@
     "4xx": 50154,
     "5xx": 15263
   },
-  "valid_lines": 500000,
   "top_ip": "50.177.189.82",
   "top_ip_requests": 300
 }

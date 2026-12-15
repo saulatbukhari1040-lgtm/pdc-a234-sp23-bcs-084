@@ -23,8 +23,9 @@ __global__ void tiled_blur(const unsigned char* input, unsigned char* output, in
 
 int main(int argc, char** argv) {
     try {
-        if (argc < 3) throw std::runtime_error("usage: optimized input.raw output.raw [width]");
+        if (argc < 3) throw std::runtime_error("usage: optimized input.raw output.raw [width] [roll]");
         const int width = argc > 3 ? std::stoi(argv[3]) : 4096;
+        const std::string roll = argc > 4 ? argv[4] : "SP23-BCS-084";
         auto host = read_raw(argv[1], width);
         std::vector<unsigned char> result(host.size());
         unsigned char *device_input = nullptr, *device_output = nullptr;
@@ -41,7 +42,7 @@ int main(int argc, char** argv) {
         cuda_check(cudaEventElapsedTime(&kernel_ms, begin, end));
         cuda_check(cudaMemcpy(result.data(), device_output, result.size(), cudaMemcpyDeviceToHost));
         write_raw(argv[2], result);
-        write_metrics("optimized", width, kernel_ms);
+        write_metrics("optimized", width, kernel_ms, -1.0, roll);
         cudaFree(device_input); cudaFree(device_output);
         cudaEventDestroy(begin); cudaEventDestroy(end);
         return 0;

@@ -62,13 +62,17 @@ def main():
             "top_path": top_path,
             "top_count": top_count,
         }
-        output = Path("mapreduce_metrics.json" if workers == 2 else "mapreduce_metrics_1_worker.json")
+        output = Path(
+            "mapreduce/local_metrics_2_workers.json"
+            if workers == 2
+            else "mapreduce/local_metrics_1_worker.json"
+        )
         output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         results.append((workers, median, top_path, top_count, samples))
         print(json.dumps({**result, "samples_seconds": samples}, indent=2))
 
     baseline = results[0][1]
-    with Path("mapreduce_results.csv").open("w", encoding="utf-8", newline="") as output:
+    with Path("mapreduce/local_results.csv").open("w", encoding="utf-8", newline="") as output:
         output.write("workers,elapsed_seconds,speedup,top_path,top_count\n")
         for workers, elapsed, top_path, top_count, _ in results:
             output.write(f"{workers},{elapsed:.6f},{baseline / elapsed:.3f},{top_path},{top_count}\n")

@@ -1,11 +1,17 @@
 # Cloud and edge timing notes
 
-Run the same log.txt input and cloud_edge/program.py command on both machines.
+## Edge measurement
 
-| Measurement | Seconds |
-|---|---:|
-| Edge processing time | |
-| Cloud processing time | |
-| Input transfer time | |
+- Program: `cloud_edge/program.py`
+- Input: 500,000-line SP23-BCS-084 log (38,412,026 bytes)
+- Machine: Intel Core i5-8350U, 4 physical cores / 8 logical threads, Windows, Python 3.13
+- Compute time: 2.322 seconds
+- Input transfer: 0 seconds (file already local)
 
-Record the machine or VM type, input size, and command alongside each measurement. Measure data transfer separately from program execution.
+## Cloud VM record
+
+- Provider / VM configuration:
+- SSH/SCP command:
+- Compute time:
+- Input transfer time:
+- Total end-to-end time:

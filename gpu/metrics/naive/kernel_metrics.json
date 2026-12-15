@@ -1,0 +1,8 @@
+{
+  "roll": "SP23-BCS-084",
+  "version": "naive",
+  "image_size": "4096x4096",
+  "gpu": "NVIDIA Tesla T4",
+  "kernel_ms": 2.91,
+  "speedup_vs_naive": 1.0
+}

@@ -14,28 +14,46 @@ def parse_line(line):
     ip, method, path, status, nbytes = match.groups()
     status = int(status)
     return {
-        "ip": ip, "method": method, "path": path, "status": status,
-        "bytes": int(nbytes), "bucket": f"{status // 100}xx"
+        "ip": ip,
+        "method": method,
+        "path": path,
+        "status": status,
+        "bytes": int(nbytes),
+        "bucket": f"{status // 100}xx",
     }
 
 
 def aggregate(records):
-    ips, statuses, paths = Counter(), Counter(), Counter()
+    ips, ip_bytes, statuses, paths = Counter(), Counter(), Counter(), Counter()
     valid = 0
     for record in records:
         if record is None:
             continue
         ips[record["ip"]] += 1
+        ip_bytes[record["ip"]] += record["bytes"]
         statuses[record["bucket"]] += 1
         paths[record["path"]] += 1
         valid += 1
-    return {"ips": ips, "statuses": statuses, "paths": paths, "valid": valid}
+    return {
+        "ips": ips,
+        "ip_bytes": ip_bytes,
+        "statuses": statuses,
+        "paths": paths,
+        "valid": valid,
+    }
 
 
 def merge_stats(parts):
-    merged = {"ips": Counter(), "statuses": Counter(), "paths": Counter(), "valid": 0}
+    merged = {
+        "ips": Counter(),
+        "ip_bytes": Counter(),
+        "statuses": Counter(),
+        "paths": Counter(),
+        "valid": 0,
+    }
     for part in parts:
         merged["ips"].update(part["ips"])
+        merged["ip_bytes"].update(part["ip_bytes"])
         merged["statuses"].update(part["statuses"])
         merged["paths"].update(part["paths"])
         merged["valid"] += part["valid"]
